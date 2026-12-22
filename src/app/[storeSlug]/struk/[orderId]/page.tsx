@@ -20,6 +20,9 @@ const maskPhone = (p: string) => {
   return local.length > 8 ? `${local.slice(0, 4)}${"*".repeat(local.length - 8)}${local.slice(-4)}` : local;
 };
 
+/** bu***@gmail.com: id + full email would be enough to file a warranty claim from a shared receipt. */
+const maskEmail = (e: string) => e.replace(/^(.{1,2})[^@]*/, "$1***");
+
 /**
  * Receipt for a paid checkout (one product or a whole cart). Like the payment page, the random
  * order id is the buyer's link; the receipt shows no account credentials.
@@ -66,7 +69,7 @@ export default async function ReceiptPage({ params }: { params: Promise<{ storeS
           <dd className="text-right">QRIS{store.payment?.merchant_name ? ` · ${store.payment.merchant_name}` : ""}</dd>
           <dt className="text-neutral-500">Pembeli</dt>
           <dd className="text-right break-all">
-            {contact.email}
+            {maskEmail(contact.email)}
             <br />
             {maskPhone(contact.phone)}
           </dd>
