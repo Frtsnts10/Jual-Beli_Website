@@ -98,4 +98,4 @@ CI (`.github/workflows/ci.yml`) runs typecheck, lint and build on every PR.
 
 ## License
 
-[MIT](LICENSE)
+All rights reserved. The code is public to read, not to reuse: see [LICENSE](LICENSE).
