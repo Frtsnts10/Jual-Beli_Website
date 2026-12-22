@@ -8,13 +8,13 @@ import {
   createUserWithEmailAndPassword,
   sendEmailVerification,
   sendPasswordResetEmail,
-  signInWithCustomToken,
   signInWithEmailAndPassword,
   signInWithPopup,
   updateProfile,
   type UserCredential,
 } from "firebase/auth";
 import { auth } from "@/lib/firebase/client";
+import { safePath } from "@/lib/safe-path";
 import { btnOutline, btnPrimary, field } from "@/lib/ui";
 
 export const inputCls = field;
@@ -40,9 +40,6 @@ export function authError(err: unknown) {
   if (code && ERRORS[code]) return ERRORS[code];
   return err instanceof Error ? err.message : "Terjadi kesalahan. Coba lagi.";
 }
-
-/** Only same-site relative paths are allowed as the post-login destination. */
-const safeNext = (next: string, fallback: string) => (next.startsWith("/") && !next.startsWith("//") ? next : fallback);
 
 /** Trades the fresh Firebase sign-in for this store domain's httpOnly session cookie. */
 async function startSession(cred: UserCredential, next: string, name?: string) {
@@ -85,7 +82,7 @@ function Divider() {
   );
 }
 
-/** Demo store only: signs in as the read-only demo buyer (custom token from /api/auth/demo). */
+/** Demo store only: signs in as the read-only demo buyer (session cookie from /api/auth/demo). */
 function DemoBuyerButton({ storeKey, next, onError }: { storeKey: string; next: string; onError: (msg: string) => void }) {
   const [busy, setBusy] = useState(false);
   return (
@@ -96,9 +93,9 @@ function DemoBuyerButton({ storeKey, next, onError }: { storeKey: string; next: 
         setBusy(true);
         try {
           const res = await fetch("/api/auth/demo", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ store: storeKey }) });
-          const data = (await res.json().catch(() => ({}))) as { token?: string; error?: string };
-          if (!res.ok || !data.token) throw new Error(data.error ?? "Demo tidak tersedia saat ini.");
-          await startSession(await signInWithCustomToken(auth, data.token), next);
+          const data = (await res.json().catch(() => ({}))) as { error?: string };
+          if (!res.ok) throw new Error(data.error ?? "Demo tidak tersedia saat ini.");
+          window.location.assign(next);
         } catch (err) {
           onError(authError(err));
           setBusy(false);
@@ -127,7 +124,7 @@ export function SignInForm({
 }) {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const dest = safeNext(next, accountHref);
+  const dest = safePath(next, accountHref);
   return (
     <div className="grid gap-4">
       <form
@@ -171,7 +168,7 @@ export function SignInForm({
 export function SignUpForm({ next, accountHref, signInHref, email }: { next: string; accountHref: string; signInHref: string; email?: string }) {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const dest = safeNext(next, accountHref);
+  const dest = safePath(next, accountHref);
   return (
     <div className="grid gap-4">
       <form
